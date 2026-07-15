@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الأقساط - العملاء</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                    <span class="logo-text">إدارة الأقساط</span>
+                </div>
+                <button class="sidebar-close-btn" id="sidebarCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li>
+                        <a href="index.html" class="nav-link">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>لوحة التحكم</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_customers">
+                        <a href="customers.html" class="nav-link active">
+                            <i class="fas fa-users"></i>
+                            <span>العملاء</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_notifications">
+                        <a href="notifications.html" class="nav-link">
+                            <i class="fas fa-bell"></i>
+                            <span>التنبيهات</span>
+                            <span class="badge" id="sidebarNotificationBadge">0</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_reports">
+                        <a href="reports.html" class="nav-link">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>التقارير</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_settings">
+                        <a href="settings.html" class="nav-link">
+                            <i class="fas fa-cog"></i>
+                            <span>الإعدادات</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-logout-btn" onclick="AuthManager.logout(); window.location.href='login.html';">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+                <div class="sidebar-footer-info">
+                    <div class="sidebar-footer-avatar">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="sidebar-footer-details">
+                        <span class="sidebar-footer-name" id="currentUserName">المدير</span>
+                        <span class="sidebar-footer-role" id="currentUserRole">مدير النظام</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="menu-toggle-btn" id="menuToggleBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="بحث عن عميل، مادة، أو قسط..." id="globalSearch">
+                    </div>
+                </div>
+                <div class="topbar-left">
+                    <div class="topbar-date">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span id="currentDate"></span>
+                    </div>
+                    <div class="topbar-notifications">
+                        <button class="notification-btn" id="topbarNotificationBtn" onclick="window.location.href='notifications.html'">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-dot" id="topbarNotificationDot"></span>
+                        </button>
+                    </div>
+                    <div class="topbar-theme-toggle">
+                        <button class="theme-toggle-btn" id="themeToggleBtn">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="page-header-right">
+                        <h1 class="page-title">العملاء</h1>
+                        <p class="page-subtitle">إدارة وعرض جميع العملاء المسجلين</p>
+                    </div>
+                    <div class="page-header-left">
+                        <button class="btn btn-primary" id="addCustomerBtn" data-permission="manage_customers">
+                            <i class="fas fa-plus"></i>
+                            <span>إضافة عميل جديد</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Stats Summary -->
+                <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 24px;">
+                    <div class="stat-card stat-card-primary">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">إجمالي العملاء</span>
+                            <span class="stat-card-value" id="customersTotalCount">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-success">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-user-check"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">عملاء بأقساط</span>
+                            <span class="stat-card-value" id="customersActiveCount">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-warning">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-user-clock"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">عملاء متأخرون</span>
+                            <span class="stat-card-value" id="customersOverdueCount">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-danger">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">إجمالي المحصّل</span>
+                            <span class="stat-card-value" id="customersCollectedTotal">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Filter Bar -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-filter"></i>
+                            قائمة العملاء
+                        </h3>
+                        <div class="card-actions">
+                            <div class="d-flex gap-1 align-items-center">
+                                <select class="select-input" id="customersFilter">
+                                    <option value="">جميع العملاء</option>
+                                    <option value="has-products">عملاء بأقساط نشطة</option>
+                                    <option value="no-products">عملاء بدون أقساط</option>
+                                    <option value="overdue">عملاء متأخرون</option>
+                                </select>
+                                <div class="search-box" style="min-width:250px;">
+                                    <i class="fas fa-search"></i>
+                                    <input type="text" placeholder="بحث بالاسم أو الهاتف..." id="customersSearch">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card-body" style="padding:0;">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
+                                    <tr>
+                                        <th>العميل</th>
+                                        <th>عدد الأقساط</th>
+                                        <th>المدفوع</th>
+                                        <th>المتبقي</th>
+                                        <th>الحالة</th>
+                                        <th>تاريخ التسجيل</th>
+                                        <th>الإجراءات</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="customersTableBody">
+                                    <tr>
+                                        <td colspan="7" class="empty-state">
+                                            <div class="empty-state-content">
+                                                <i class="fas fa-users"></i>
+                                                <p>جاري تحميل البيانات...</p>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Customer Modal -->
+    <div class="modal-overlay" id="customerModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="customerModalTitle">إضافة عميل جديد</h3>
+                <button class="modal-close-btn" id="customerModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="customerForm" novalidate>
+                    <input type="hidden" id="customerId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="customerName">
+                                اسم العميل <span class="required">*</span>
+                            </label>
+                            <input type="text" class="form-input" id="customerName" placeholder="أدخل اسم العميل" required>
+                            <span class="form-error" id="customerNameError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customerPhone">
+                                رقم الهاتف <span class="required">*</span>
+                            </label>
+                            <input type="tel" class="form-input" id="customerPhone" placeholder="أدخل رقم الهاتف" required>
+                            <span class="form-error" id="customerPhoneError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customerEmail">
+                                البريد الإلكتروني
+                            </label>
+                            <input type="email" class="form-input" id="customerEmail" placeholder="أدخل البريد الإلكتروني">
+                            <span class="form-error" id="customerEmailError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customerAddress">
+                                العنوان
+                            </label>
+                            <input type="text" class="form-input" id="customerAddress" placeholder="أدخل العنوان">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="customerNotes">
+                                ملاحظات
+                            </label>
+                            <textarea class="form-input form-textarea" id="customerNotes" placeholder="أدخل أي ملاحظات إضافية" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="customerModalCancelBtn">إلغاء</button>
+                <button class="btn btn-primary" id="customerModalSaveBtn">
+                    <i class="fas fa-save"></i>
+                    حفظ العميل
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="confirmModalTitle">تأكيد الحذف</h3>
+                <button class="modal-close-btn" id="confirmModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-dialog">
+                    <div class="confirm-icon danger">
+                        <i class="fas fa-trash-alt"></i>
+                    </div>
+                    <p class="confirm-message" id="confirmModalMessage">هل أنت متأكد من الحذف؟</p>
+                    <p class="confirm-submessage" id="confirmModalSubMessage">لا يمكن التراجع عن هذا الإجراء</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="confirmModalCancelBtn">إلغاء</button>
+                <button class="btn btn-danger" id="confirmModalConfirmBtn">
+                    <i class="fas fa-trash-alt"></i>
+                    حذف
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <span>جاري التحميل...</span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            function updateCustomerStats() {
+                var customers = CustomerManager.getAll();
+                var overdue = InstallmentEngine.getOverdueInstallments();
+                var overdueCustomerIds = [];
+                overdue.forEach(function(item) {
+                    if (overdueCustomerIds.indexOf(item.customerId) === -1) {
+                        overdueCustomerIds.push(item.customerId);
+                    }
+                });
+                var activeCount = 0;
+                customers.forEach(function(c) {
+                    var products = ProductManager.getByCustomerId(c.id);
+                    if (products.length > 0) activeCount++;
+                });
+                var totalCollected = 0;
+                customers.forEach(function(c) {
+                    totalCollected += CustomerManager.getCustomerTotalPaid(c.id);
+                });
+
+                var totalEl = document.getElementById('customersTotalCount');
+                var activeEl = document.getElementById('customersActiveCount');
+                var overdueEl = document.getElementById('customersOverdueCount');
+                var collectedEl = document.getElementById('customersCollectedTotal');
+
+                if (totalEl) totalEl.textContent = customers.length;
+                if (activeEl) activeEl.textContent = activeCount;
+                if (overdueEl) overdueEl.textContent = overdueCustomerIds.length;
+                if (collectedEl) collectedEl.textContent = Utilities.formatCurrency(totalCollected);
+            }
+
+            updateCustomerStats();
+
+            var origLoadCustomersTable = window.loadCustomersTable;
+            if (typeof origLoadCustomersTable === 'function') {
+                window.loadCustomersTable = function() {
+                    origLoadCustomersTable();
+                    updateCustomerStats();
+                };
+            }
+
+            var urlParams = new URLSearchParams(window.location.search);
+            if (urlParams.get('add') === '1') {
+                var prefillName = urlParams.get('name') || '';
+                setTimeout(function() {
+                    if (typeof openCustomerModal === 'function') {
+                        openCustomerModal();
+                        var nameInput = document.getElementById('customerName');
+                        if (nameInput && prefillName) {
+                            nameInput.value = prefillName;
+                            nameInput.focus();
+                        }
+                    }
+                }, 300);
+                window.history.replaceState({}, '', 'customers.html');
+            }
+        });
+    </script>
+</body>
+</html>

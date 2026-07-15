@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الأقساط - التقارير</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                    <span class="logo-text">إدارة الأقساط</span>
+                </div>
+                <button class="sidebar-close-btn" id="sidebarCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li>
+                        <a href="index.html" class="nav-link">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>لوحة التحكم</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_customers">
+                        <a href="customers.html" class="nav-link">
+                            <i class="fas fa-users"></i>
+                            <span>العملاء</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_notifications">
+                        <a href="notifications.html" class="nav-link">
+                            <i class="fas fa-bell"></i>
+                            <span>التنبيهات</span>
+                            <span class="badge" id="sidebarNotificationBadge">0</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_reports">
+                        <a href="reports.html" class="nav-link active">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>التقارير</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_settings">
+                        <a href="settings.html" class="nav-link">
+                            <i class="fas fa-cog"></i>
+                            <span>الإعدادات</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-logout-btn" onclick="AuthManager.logout(); window.location.href='login.html';">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+                <div class="sidebar-footer-info">
+                    <div class="sidebar-footer-avatar">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="sidebar-footer-details">
+                        <span class="sidebar-footer-name" id="currentUserName">المدير</span>
+                        <span class="sidebar-footer-role" id="currentUserRole">مدير النظام</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="menu-toggle-btn" id="menuToggleBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="بحث عن عميل، مادة، أو قسط..." id="globalSearch">
+                    </div>
+                </div>
+                <div class="topbar-left">
+                    <div class="topbar-date">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span id="currentDate"></span>
+                    </div>
+                    <div class="topbar-notifications">
+                        <button class="notification-btn" id="topbarNotificationBtn" onclick="window.location.href='notifications.html'">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-dot" id="topbarNotificationDot"></span>
+                        </button>
+                    </div>
+                    <div class="topbar-theme-toggle">
+                        <button class="theme-toggle-btn" id="themeToggleBtn">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="page-header-right">
+                        <h1 class="page-title">التقارير</h1>
+                        <p class="page-subtitle">نظرة شاملة على الأداء والأرباح</p>
+                    </div>
+                    <div class="page-header-left">
+                        <button class="btn btn-outline btn-sm" id="printReportBtn">
+                            <i class="fas fa-print"></i>
+                            <span>طباعة</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Report Summary Cards -->
+                <div class="reports-grid" id="reportSummary">
+                    <div class="report-summary-card">
+                        <div class="report-summary-icon" style="background:var(--primary-bg);color:var(--primary);">
+                            <i class="fas fa-money-bill-wave"></i>
+                        </div>
+                        <div class="report-summary-value" id="summaryCollected">0</div>
+                        <div class="report-summary-label">إجمالي المحصّل</div>
+                    </div>
+                    <div class="report-summary-card">
+                        <div class="report-summary-icon" style="background:var(--warning-bg);color:var(--warning);">
+                            <i class="fas fa-coins"></i>
+                        </div>
+                        <div class="report-summary-value" id="summaryRemaining">0</div>
+                        <div class="report-summary-label">المتبقي من الأقساط</div>
+                    </div>
+                    <div class="report-summary-card">
+                        <div class="report-summary-icon" style="background:var(--success-bg);color:var(--success);">
+                            <i class="fas fa-check-circle"></i>
+                        </div>
+                        <div class="report-summary-value" id="summaryPaidCount">0</div>
+                        <div class="report-summary-label">الأقساط المدفوعة</div>
+                    </div>
+                    <div class="report-summary-card">
+                        <div class="report-summary-icon" style="background:var(--danger-bg);color:var(--danger);">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="report-summary-value" id="summaryOverdueCount">0</div>
+                        <div class="report-summary-label">الأقساط المتأخرة</div>
+                    </div>
+                    <div class="report-summary-card">
+                        <div class="report-summary-icon" style="background:var(--primary-bg);color:var(--primary);">
+                            <i class="fas fa-percent"></i>
+                        </div>
+                        <div class="report-summary-value" id="summaryRate">0%</div>
+                        <div class="report-summary-label">نسبة التحصيل</div>
+                    </div>
+                    <div class="report-summary-card">
+                        <div class="report-summary-icon" style="background:var(--success-bg);color:var(--success);">
+                            <i class="fas fa-users"></i>
+                        </div>
+                        <div class="report-summary-value" id="summaryCustomers">0</div>
+                        <div class="report-summary-label">إجمالي العملاء</div>
+                    </div>
+                </div>
+
+                <!-- Monthly Chart -->
+                <div class="card mb-3" style="margin-bottom:24px;">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-chart-line"></i>
+                            المحصّل الشهري
+                        </h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="chart-container chart-container-wide">
+                            <canvas id="reportChart" width="800" height="280"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tabs Section -->
+                <div class="card mb-3" style="margin-bottom:24px;">
+                    <div style="padding: 0 24px;">
+                        <div class="tab-nav">
+                            <button class="tab-btn active" data-report-tab="payments-tab">
+                                <i class="fas fa-receipt" style="margin-left:4px;"></i>
+                                دفعات هذا الشهر
+                            </button>
+                            <button class="tab-btn" data-report-tab="top-customers-tab">
+                                <i class="fas fa-trophy" style="margin-left:4px;"></i>
+                                أفضل العملاء
+                            </button>
+                            <button class="tab-btn" data-report-tab="overdue-tab">
+                                <i class="fas fa-exclamation-circle" style="margin-left:4px;"></i>
+                                المتأخرون
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Payments Tab -->
+                    <div class="tab-content active" id="payments-tab">
+                        <div class="card-body" style="padding-top:0;">
+                            <div class="d-flex justify-content-between align-items-center mb-3" style="margin-bottom:16px;">
+                                <h4 style="font-size:15px;font-weight:600;color:var(--text-secondary);">
+                                    <i class="fas fa-calendar" style="color:var(--primary);margin-left:6px;"></i>
+                                    <span id="currentMonthLabel">دفعات الشهر الحالي</span>
+                                </h4>
+                            </div>
+                            <div class="table-responsive">
+                                <table class="data-table">
+                                    <thead>
+                                        <tr>
+                                            <th>العميل</th>
+                                            <th>المادة</th>
+                                            <th>المبلغ</th>
+                                            <th>التاريخ</th>
+                                            <th>طريقة الدفع</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="reportTableBody">
+                                        <tr>
+                                            <td colspan="5" class="empty-state">
+                                                <div class="empty-state-content">
+                                                    <i class="fas fa-receipt"></i>
+                                                    <p>لا توجد دفعات هذا الشهر</p>
+                                                </div>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Top Customers Tab -->
+                    <div class="tab-content" id="top-customers-tab">
+                        <div class="card-body" style="padding-top:0;">
+                            <div class="d-flex justify-content-between align-items-center mb-3" style="margin-bottom:16px;">
+                                <h4 style="font-size:15px;font-weight:600;color:var(--text-secondary);">
+                                    <i class="fas fa-trophy" style="color:var(--warning);margin-left:6px;"></i>
+                                    أكثر العملاء دفعاً
+                                </h4>
+                            </div>
+                            <div id="topCustomersReport">
+                                <div class="empty-state">
+                                    <div class="empty-state-content">
+                                        <i class="fas fa-trophy"></i>
+                                        <p>لا يوجد بيانات كافية</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Overdue Tab -->
+                    <div class="tab-content" id="overdue-tab">
+                        <div class="card-body" style="padding-top:0;">
+                            <div class="d-flex justify-content-between align-items-center mb-3" style="margin-bottom:16px;">
+                                <h4 style="font-size:15px;font-weight:600;color:var(--text-secondary);">
+                                    <i class="fas fa-exclamation-circle" style="color:var(--danger);margin-left:6px;"></i>
+                                    الأقساط المتأخرة
+                                </h4>
+                            </div>
+                            <div id="overdueReport">
+                                <div class="empty-state">
+                                    <div class="empty-state-content">
+                                        <i class="fas fa-check-circle text-success"></i>
+                                        <p>لا توجد أقساط متأخرة</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="confirmModalTitle">تأكيد الحذف</h3>
+                <button class="modal-close-btn" id="confirmModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-dialog">
+                    <div class="confirm-icon danger">
+                        <i class="fas fa-trash-alt"></i>
+                    </div>
+                    <p class="confirm-message" id="confirmModalMessage">هل أنت متأكد من الحذف؟</p>
+                    <p class="confirm-submessage" id="confirmModalSubMessage">لا يمكن التراجع عن هذا الإجراء</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="confirmModalCancelBtn">إلغاء</button>
+                <button class="btn btn-danger" id="confirmModalConfirmBtn">
+                    <i class="fas fa-trash-alt"></i>
+                    حذف
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <span>جاري التحميل...</span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            function updateReportSummary() {
+                var stats = ReportsEngine.getOverallStats();
+
+                var collectedEl = document.getElementById('summaryCollected');
+                var remainingEl = document.getElementById('summaryRemaining');
+                var paidCountEl = document.getElementById('summaryPaidCount');
+                var overdueCountEl = document.getElementById('summaryOverdueCount');
+                var rateEl = document.getElementById('summaryRate');
+                var customersEl = document.getElementById('summaryCustomers');
+
+                if (collectedEl) collectedEl.textContent = Utilities.formatCurrency(stats.paidAmount);
+                if (remainingEl) remainingEl.textContent = Utilities.formatCurrency(stats.remainingAmount);
+                if (paidCountEl) paidCountEl.textContent = stats.paidInstallments;
+                if (overdueCountEl) overdueCountEl.textContent = stats.overdueInstallments;
+                if (rateEl) rateEl.textContent = '%' + stats.collectionRate;
+                if (customersEl) customersEl.textContent = stats.totalCustomers;
+
+                var sidebarBadge = document.getElementById('sidebarNotificationBadge');
+                var topbarDot = document.getElementById('topbarNotificationDot');
+                if (sidebarBadge) sidebarBadge.textContent = stats.overdueInstallments;
+                if (topbarDot) {
+                    if (stats.overdueInstallments > 0) {
+                        topbarDot.classList.add('active');
+                    } else {
+                        topbarDot.classList.remove('active');
+                    }
+                }
+            }
+
+            function updateCurrentMonthLabel() {
+                var now = new Date();
+                var monthLabel = document.getElementById('currentMonthLabel');
+                if (monthLabel) {
+                    var monthName = Utilities.getMonthYear(
+                        now.getFullYear() + '-' + String(now.getMonth() + 1).padStart(2, '0') + '-01'
+                    );
+                    monthLabel.textContent = 'دفعات ' + monthName;
+                }
+            }
+
+            function initReportTabs() {
+                var tabBtns = document.querySelectorAll('.tab-btn[data-report-tab]');
+                tabBtns.forEach(function(btn) {
+                    btn.addEventListener('click', function() {
+                        tabBtns.forEach(function(b) { b.classList.remove('active'); });
+                        btn.classList.add('active');
+
+                        var tabId = btn.dataset.reportTab;
+                        var contents = document.querySelectorAll('.tab-content');
+                        contents.forEach(function(content) {
+                            content.classList.remove('active');
+                        });
+                        var target = document.getElementById(tabId);
+                        if (target) {
+                            target.classList.add('active');
+                        }
+                    });
+                });
+            }
+
+            function initPrintButton() {
+                var printBtn = document.getElementById('printReportBtn');
+                if (printBtn) {
+                    printBtn.addEventListener('click', function() {
+                        window.print();
+                    });
+                }
+            }
+
+            updateReportSummary();
+            updateCurrentMonthLabel();
+            initReportTabs();
+            initPrintButton();
+
+            if (typeof loadReports === 'function') {
+                loadReports();
+            }
+        });
+    </script>
+</body>
+</html>

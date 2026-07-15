@@ -1,0 +1,399 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الأقساط - التنبيهات</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                    <span class="logo-text">إدارة الأقساط</span>
+                </div>
+                <button class="sidebar-close-btn" id="sidebarCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li>
+                        <a href="index.html" class="nav-link">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>لوحة التحكم</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_customers">
+                        <a href="customers.html" class="nav-link">
+                            <i class="fas fa-users"></i>
+                            <span>العملاء</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_notifications">
+                        <a href="notifications.html" class="nav-link active">
+                            <i class="fas fa-bell"></i>
+                            <span>التنبيهات</span>
+                            <span class="badge" id="sidebarNotificationBadge">0</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_reports">
+                        <a href="reports.html" class="nav-link">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>التقارير</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_settings">
+                        <a href="settings.html" class="nav-link">
+                            <i class="fas fa-cog"></i>
+                            <span>الإعدادات</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-logout-btn" onclick="AuthManager.logout(); window.location.href='login.html';">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+                <div class="sidebar-footer-info">
+                    <div class="sidebar-footer-avatar">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="sidebar-footer-details">
+                        <span class="sidebar-footer-name" id="currentUserName">المدير</span>
+                        <span class="sidebar-footer-role" id="currentUserRole">مدير النظام</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="menu-toggle-btn" id="menuToggleBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="بحث عن عميل، مادة، أو قسط..." id="globalSearch">
+                    </div>
+                </div>
+                <div class="topbar-left">
+                    <div class="topbar-date">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span id="currentDate"></span>
+                    </div>
+                    <div class="topbar-notifications">
+                        <button class="notification-btn" id="topbarNotificationBtn">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-dot active" id="topbarNotificationDot"></span>
+                        </button>
+                    </div>
+                    <div class="topbar-theme-toggle">
+                        <button class="theme-toggle-btn" id="themeToggleBtn">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Page Header -->
+                <div class="page-header">
+                    <div class="page-header-right">
+                        <h1 class="page-title">التنبيهات</h1>
+                        <p class="page-subtitle">متابعة الأقساط المستحقة والمتأخرة</p>
+                    </div>
+                    <div class="page-header-left">
+                        <button class="btn btn-outline btn-sm" id="refreshNotificationsBtn">
+                            <i class="fas fa-sync-alt"></i>
+                            <span>تحديث</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Notification Stats -->
+                <div class="stats-grid" style="grid-template-columns: repeat(4, 1fr); margin-bottom: 24px;">
+                    <div class="stat-card stat-card-danger">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-exclamation-circle"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">متأخرة</span>
+                            <span class="stat-card-value" id="overdueTotalCount">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-warning">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-calendar-day"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">مستحقة اليوم</span>
+                            <span class="stat-card-value" id="todayTotalCount">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-primary">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">بعد يوم أو يومين</span>
+                            <span class="stat-card-value" id="soonTotalCount">0</span>
+                        </div>
+                    </div>
+                    <div class="stat-card stat-card-success">
+                        <div class="stat-card-icon">
+                            <i class="fas fa-calendar-week"></i>
+                        </div>
+                        <div class="stat-card-info">
+                            <span class="stat-card-label">خلال أسبوع</span>
+                            <span class="stat-card-value" id="weekTotalCount">0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tab Navigation -->
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-bell"></i>
+                            جميع التنبيهات
+                        </h3>
+                    </div>
+                    <div style="padding: 0 24px;">
+                        <div class="tab-nav">
+                            <button class="tab-btn active" data-filter="all">
+                                الكل
+                                <span class="badge" id="allCount" style="margin-right:6px;font-size:10px;padding:1px 6px;">0</span>
+                            </button>
+                            <button class="tab-btn" data-filter="overdue">
+                                <i class="fas fa-exclamation-circle" style="color:var(--danger);margin-left:4px;"></i>
+                                المتأخرة
+                                <span class="badge" id="overdueCount" style="margin-right:6px;font-size:10px;padding:1px 6px;">0</span>
+                            </button>
+                            <button class="tab-btn" data-filter="due-today">
+                                <i class="fas fa-calendar-day" style="color:var(--warning);margin-left:4px;"></i>
+                                مستحقة اليوم
+                                <span class="badge" id="todayCount" style="margin-right:6px;font-size:10px;padding:1px 6px;">0</span>
+                            </button>
+                            <button class="tab-btn" data-filter="upcoming">
+                                <i class="fas fa-clock" style="color:var(--primary);margin-left:4px;"></i>
+                                القادمة
+                                <span class="badge" id="soonCount" style="margin-right:6px;font-size:10px;padding:1px 6px;">0</span>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <div class="notification-list" id="notificationsList">
+                            <div class="empty-state">
+                                <div class="empty-state-content">
+                                    <i class="fas fa-bell-slash"></i>
+                                    <p>جاري تحميل التنبيهات...</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Record Payment Modal -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="paymentModalTitle">تسجيل دفعة</h3>
+                <button class="modal-close-btn" id="paymentModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="paymentForm" novalidate>
+                    <input type="hidden" id="paymentId">
+                    <input type="hidden" id="paymentCustomerId">
+                    <input type="hidden" id="paymentProductId">
+                    <input type="hidden" id="paymentInstallmentNumber">
+                    <div class="payment-info-box" id="paymentInfoBox">
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">العميل:</span>
+                            <span class="payment-info-value" id="paymentCustomerName">-</span>
+                        </div>
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">المادة:</span>
+                            <span class="payment-info-value" id="paymentProductName">-</span>
+                        </div>
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">رقم القسط:</span>
+                            <span class="payment-info-value" id="paymentInstallmentLabel">-</span>
+                        </div>
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">المبلغ المطلوب:</span>
+                            <span class="payment-info-value highlight" id="paymentRequiredAmount">-</span>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="paymentAmount">
+                                المبلغ المدفوع <span class="required">*</span>
+                            </label>
+                            <input type="number" class="form-input" id="paymentAmount" placeholder="أدخل المبلغ المدفوع" min="0" step="0.01" required>
+                            <span class="form-error" id="paymentAmountError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="paymentDate">
+                                تاريخ الدفع <span class="required">*</span>
+                            </label>
+                            <input type="date" class="form-input" id="paymentDate" required>
+                            <span class="form-error" id="paymentDateError"></span>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="paymentMethod">
+                                طريقة الدفع
+                            </label>
+                            <select class="form-input" id="paymentMethod">
+                                <option value="cash">نقدي</option>
+                                <option value="transfer">تحويل بنكي</option>
+                                <option value="check">شيك</option>
+                                <option value="other">أخرى</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="paymentNotes">
+                                ملاحظات الدفعة
+                            </label>
+                            <textarea class="form-input form-textarea" id="paymentNotes" placeholder="أدخل ملاحظات على الدفعة" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="paymentModalCancelBtn">إلغاء</button>
+                <button class="btn btn-success" id="paymentModalSaveBtn">
+                    <i class="fas fa-check"></i>
+                    تأكيد الدفع
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <span>جاري التحميل...</span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            function updateNotificationStats() {
+                var overdue = InstallmentEngine.getOverdueInstallments();
+                var dueToday = InstallmentEngine.getInstallmentsDueToday();
+                var dueTomorrow = InstallmentEngine.getUpcomingInstallments(1).filter(function(i) {
+                    return Utilities.getDaysUntilDue(i.dueDate) === 1;
+                });
+                var due2Days = InstallmentEngine.getUpcomingInstallments(2).filter(function(i) {
+                    var d = Utilities.getDaysUntilDue(i.dueDate);
+                    return d === 2;
+                });
+                var dueWeek = InstallmentEngine.getUpcomingInstallments(7).filter(function(i) {
+                    var d = Utilities.getDaysUntilDue(i.dueDate);
+                    return d > 2 && d <= 7;
+                });
+
+                var totalOverdue = overdue.length;
+                var totalToday = dueToday.length;
+                var totalSoon = dueTomorrow.length + due2Days.length;
+                var totalWeek = dueWeek.length;
+                var totalAll = totalOverdue + totalToday + totalSoon + totalWeek;
+
+                var overdueEl = document.getElementById('overdueTotalCount');
+                var todayEl = document.getElementById('todayTotalCount');
+                var soonEl = document.getElementById('soonTotalCount');
+                var weekEl = document.getElementById('weekTotalCount');
+                var allEl = document.getElementById('allCount');
+                var overdueCountEl = document.getElementById('overdueCount');
+                var todayCountEl = document.getElementById('todayCount');
+                var soonCountEl = document.getElementById('soonCount');
+
+                if (overdueEl) overdueEl.textContent = totalOverdue;
+                if (todayEl) todayEl.textContent = totalToday;
+                if (soonEl) soonEl.textContent = totalSoon;
+                if (weekEl) weekEl.textContent = totalWeek;
+                if (allEl) allEl.textContent = totalAll;
+                if (overdueCountEl) overdueCountEl.textContent = totalOverdue;
+                if (todayCountEl) todayCountEl.textContent = totalToday;
+                if (soonCountEl) soonCountEl.textContent = totalSoon + totalWeek;
+
+                var sidebarBadge = document.getElementById('sidebarNotificationBadge');
+                var topbarDot = document.getElementById('topbarNotificationDot');
+                if (sidebarBadge) sidebarBadge.textContent = totalOverdue;
+                if (topbarDot) {
+                    if (totalOverdue > 0) {
+                        topbarDot.classList.add('active');
+                    } else {
+                        topbarDot.classList.remove('active');
+                    }
+                }
+            }
+
+            updateNotificationStats();
+
+            var origLoadNotifications = window.loadNotifications;
+            if (typeof origLoadNotifications === 'function') {
+                window.loadNotifications = function() {
+                    origLoadNotifications();
+                    updateNotificationStats();
+                };
+            }
+
+            var refreshBtn = document.getElementById('refreshNotificationsBtn');
+            if (refreshBtn) {
+                refreshBtn.addEventListener('click', function() {
+                    if (typeof loadNotifications === 'function') {
+                        loadNotifications();
+                    }
+                    updateNotificationStats();
+                    Toast.success('تم التحديث', 'تم تحديث التنبيهات بنجاح');
+                });
+            }
+
+            function initTabFilters() {
+                var tabBtns = document.querySelectorAll('.tab-btn[data-filter]');
+                tabBtns.forEach(function(btn) {
+                    btn.addEventListener('click', function() {
+                        tabBtns.forEach(function(b) { b.classList.remove('active'); });
+                        btn.classList.add('active');
+                        var filter = btn.dataset.filter;
+                        var items = document.querySelectorAll('.notification-item');
+                        items.forEach(function(item) {
+                            if (filter === 'all') {
+                                item.style.display = '';
+                            } else {
+                                item.style.display = item.dataset.type === filter ? '' : 'none';
+                            }
+                        });
+                    });
+                });
+            }
+
+            initTabFilters();
+        });
+    </script>
+</body>
+</html>

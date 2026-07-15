@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>نظام إدارة الأقساط - تفاصيل العميل</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <div class="logo">
+                    <i class="fas fa-hand-holding-dollar"></i>
+                    <span class="logo-text">إدارة الأقساط</span>
+                </div>
+                <button class="sidebar-close-btn" id="sidebarCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <nav class="sidebar-nav">
+                <ul>
+                    <li>
+                        <a href="index.html" class="nav-link">
+                            <i class="fas fa-chart-pie"></i>
+                            <span>لوحة التحكم</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_customers">
+                        <a href="customers.html" class="nav-link active">
+                            <i class="fas fa-users"></i>
+                            <span>العملاء</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_notifications">
+                        <a href="notifications.html" class="nav-link">
+                            <i class="fas fa-bell"></i>
+                            <span>التنبيهات</span>
+                            <span class="badge" id="sidebarNotificationBadge">0</span>
+                        </a>
+                    </li>
+                    <li data-permission="view_reports">
+                        <a href="reports.html" class="nav-link">
+                            <i class="fas fa-chart-bar"></i>
+                            <span>التقارير</span>
+                        </a>
+                    </li>
+                    <li data-permission="manage_settings">
+                        <a href="settings.html" class="nav-link">
+                            <i class="fas fa-cog"></i>
+                            <span>الإعدادات</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-logout-btn" onclick="AuthManager.logout(); window.location.href='login.html';">
+                    <i class="fas fa-sign-out-alt"></i>
+                    <span>تسجيل الخروج</span>
+                </button>
+                <div class="sidebar-footer-info">
+                    <div class="sidebar-footer-avatar">
+                        <i class="fas fa-user-shield"></i>
+                    </div>
+                    <div class="sidebar-footer-details">
+                        <span class="sidebar-footer-name" id="currentUserName">المدير</span>
+                        <span class="sidebar-footer-role" id="currentUserRole">مدير النظام</span>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content" id="mainContent">
+            <!-- Top Bar -->
+            <header class="topbar">
+                <div class="topbar-right">
+                    <button class="menu-toggle-btn" id="menuToggleBtn">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div class="search-box">
+                        <i class="fas fa-search"></i>
+                        <input type="text" placeholder="بحث عن عميل، مادة، أو قسط..." id="globalSearch">
+                    </div>
+                </div>
+                <div class="topbar-left">
+                    <div class="topbar-date">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span id="currentDate"></span>
+                    </div>
+                    <div class="topbar-notifications">
+                        <button class="notification-btn" id="topbarNotificationBtn" onclick="window.location.href='notifications.html'">
+                            <i class="fas fa-bell"></i>
+                            <span class="notification-dot" id="topbarNotificationDot"></span>
+                        </button>
+                    </div>
+                    <div class="topbar-theme-toggle">
+                        <button class="theme-toggle-btn" id="themeToggleBtn">
+                            <i class="fas fa-moon"></i>
+                        </button>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content -->
+            <div class="page-content">
+                <!-- Breadcrumb -->
+                <div class="page-header" style="margin-bottom:20px;">
+                    <div class="page-header-right">
+                        <a href="customers.html" class="btn btn-outline btn-sm" style="margin-bottom:8px;">
+                            <i class="fas fa-arrow-right"></i>
+                            العودة للعملاء
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Customer Header Card -->
+                <div class="card mb-3" id="customerDetailHeader">
+                    <div class="empty-state">
+                        <div class="empty-state-content">
+                            <i class="fas fa-user"></i>
+                            <p>جاري تحميل بيانات العميل...</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Customer Stats -->
+                <div class="customer-detail-stats mb-3" id="customerDetailStats" style="display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:24px;">
+                </div>
+
+                <!-- Progress Bar -->
+                <div class="card mb-3" style="margin-bottom:24px;">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-chart-line"></i>
+                            تقدم السداد
+                        </h3>
+                    </div>
+                    <div class="card-body" id="customerProgress">
+                    </div>
+                </div>
+
+                <!-- Add Product Button -->
+                <div class="d-flex justify-content-between align-items-center mb-3" style="margin-bottom:20px;">
+                    <h3 style="font-size:18px;font-weight:700;color:var(--text-primary);">
+                        <i class="fas fa-box" style="color:var(--primary);"></i>
+                        المواد والأقساط
+                    </h3>
+                    <button class="btn btn-primary btn-sm" id="addProductBtn" data-permission="manage_products">
+                        <i class="fas fa-plus"></i>
+                        إضافة مادة
+                    </button>
+                </div>
+
+                <!-- Customer Products -->
+                <div id="customerProducts">
+                    <div class="empty-state">
+                        <div class="empty-state-content">
+                            <i class="fas fa-spinner fa-spin"></i>
+                            <p>جاري التحميل...</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add/Edit Customer Modal -->
+    <div class="modal-overlay" id="customerModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="customerModalTitle">إضافة عميل جديد</h3>
+                <button class="modal-close-btn" id="customerModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="customerForm" novalidate>
+                    <input type="hidden" id="customerId">
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="customerName">
+                                اسم العميل <span class="required">*</span>
+                            </label>
+                            <input type="text" class="form-input" id="customerName" placeholder="أدخل اسم العميل" required>
+                            <span class="form-error" id="customerNameError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customerPhone">
+                                رقم الهاتف <span class="required">*</span>
+                            </label>
+                            <input type="tel" class="form-input" id="customerPhone" placeholder="أدخل رقم الهاتف" required>
+                            <span class="form-error" id="customerPhoneError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customerEmail">
+                                البريد الإلكتروني
+                            </label>
+                            <input type="email" class="form-input" id="customerEmail" placeholder="أدخل البريد الإلكتروني">
+                            <span class="form-error" id="customerEmailError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="customerAddress">
+                                العنوان
+                            </label>
+                            <input type="text" class="form-input" id="customerAddress" placeholder="أدخل العنوان">
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="customerNotes">
+                                ملاحظات
+                            </label>
+                            <textarea class="form-input form-textarea" id="customerNotes" placeholder="أدخل أي ملاحظات إضافية" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="customerModalCancelBtn">إلغاء</button>
+                <button class="btn btn-primary" id="customerModalSaveBtn">
+                    <i class="fas fa-save"></i>
+                    حفظ العميل
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add/Edit Product Modal -->
+    <div class="modal-overlay" id="productModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="productModalTitle">إضافة مادة جديدة</h3>
+                <button class="modal-close-btn" id="productModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="productForm" novalidate>
+                    <input type="hidden" id="productId">
+                    <input type="hidden" id="productCustomerId">
+                    <div class="form-grid">
+                        <div class="form-group full-width">
+                            <label class="form-label" for="productName">
+                                اسم المادة <span class="required">*</span>
+                            </label>
+                            <input type="text" class="form-input" id="productName" placeholder="أدخل اسم المادة" required>
+                            <span class="form-error" id="productNameError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="productPrice">
+                                السعر الإجمالي <span class="required">*</span>
+                            </label>
+                            <input type="number" class="form-input" id="productPrice" placeholder="أدخل السعر الإجمالي" min="0" step="0.01" required>
+                            <span class="form-error" id="productPriceError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="productAdvance">
+                                الدفعة المقدمة
+                            </label>
+                            <input type="number" class="form-input" id="productAdvance" placeholder="أدخل الدفعة المقدمة" min="0" step="0.01" value="0">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="productInstallments">
+                                عدد الأقساط <span class="required">*</span>
+                            </label>
+                            <input type="number" class="form-input" id="productInstallments" placeholder="أدخل عدد الأقساط" min="1" required>
+                            <span class="form-error" id="productInstallmentsError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="productMonthlyAmount">
+                                مبلغ القسط الشهري
+                            </label>
+                            <input type="number" class="form-input" id="productMonthlyAmount" placeholder="يُحسب تلقائياً" min="0" step="0.01" readonly>
+                            <span class="form-hint" id="productMonthlyHint">سيتم الحساب تلقائياً</span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="productStartDate">
+                                تاريخ البدء <span class="required">*</span>
+                            </label>
+                            <input type="date" class="form-input" id="productStartDate" required>
+                            <span class="form-error" id="productStartDateError"></span>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="productNotes">
+                                ملاحظات
+                            </label>
+                            <textarea class="form-input form-textarea" id="productNotes" placeholder="أدخل أي ملاحظات إضافية" rows="3"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="productModalCancelBtn">إلغاء</button>
+                <button class="btn btn-primary" id="productModalSaveBtn">
+                    <i class="fas fa-save"></i>
+                    حفظ المادة
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Record Payment Modal -->
+    <div class="modal-overlay" id="paymentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title" id="paymentModalTitle">تسجيل دفعة</h3>
+                <button class="modal-close-btn" id="paymentModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="paymentForm" novalidate>
+                    <input type="hidden" id="paymentId">
+                    <input type="hidden" id="paymentCustomerId">
+                    <input type="hidden" id="paymentProductId">
+                    <input type="hidden" id="paymentInstallmentNumber">
+                    <div class="payment-info-box" id="paymentInfoBox">
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">العميل:</span>
+                            <span class="payment-info-value" id="paymentCustomerName">-</span>
+                        </div>
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">المادة:</span>
+                            <span class="payment-info-value" id="paymentProductName">-</span>
+                        </div>
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">رقم القسط:</span>
+                            <span class="payment-info-value" id="paymentInstallmentLabel">-</span>
+                        </div>
+                        <div class="payment-info-row">
+                            <span class="payment-info-label">المبلغ المطلوب:</span>
+                            <span class="payment-info-value highlight" id="paymentRequiredAmount">-</span>
+                        </div>
+                    </div>
+                    <div class="form-grid">
+                        <div class="form-group">
+                            <label class="form-label" for="paymentAmount">
+                                المبلغ المدفوع <span class="required">*</span>
+                            </label>
+                            <input type="number" class="form-input" id="paymentAmount" placeholder="أدخل المبلغ المدفوع" min="0" step="0.01" required>
+                            <span class="form-error" id="paymentAmountError"></span>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="paymentDate">
+                                تاريخ الدفع <span class="required">*</span>
+                            </label>
+                            <input type="date" class="form-input" id="paymentDate" required>
+                            <span class="form-error" id="paymentDateError"></span>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="paymentMethod">
+                                طريقة الدفع
+                            </label>
+                            <select class="form-input" id="paymentMethod">
+                                <option value="cash">نقدي</option>
+                                <option value="transfer">تحويل بنكي</option>
+                                <option value="check">شيك</option>
+                                <option value="other">أخرى</option>
+                            </select>
+                        </div>
+                        <div class="form-group full-width">
+                            <label class="form-label" for="paymentNotes">
+                                ملاحظات الدفعة
+                            </label>
+                            <textarea class="form-input form-textarea" id="paymentNotes" placeholder="أدخل ملاحظات على الدفعة" rows="2"></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="paymentModalCancelBtn">إلغاء</button>
+                <button class="btn btn-success" id="paymentModalSaveBtn">
+                    <i class="fas fa-check"></i>
+                    تأكيد الدفع
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Confirm Delete Modal -->
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal modal-sm">
+            <div class="modal-header">
+                <h3 class="modal-title" id="confirmModalTitle">تأكيد الحذف</h3>
+                <button class="modal-close-btn" id="confirmModalCloseBtn">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="confirm-dialog">
+                    <div class="confirm-icon danger">
+                        <i class="fas fa-trash-alt"></i>
+                    </div>
+                    <p class="confirm-message" id="confirmModalMessage">هل أنت متأكد من الحذف؟</p>
+                    <p class="confirm-submessage" id="confirmModalSubMessage">لا يمكن التراجع عن هذا الإجراء</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="confirmModalCancelBtn">إلغاء</button>
+                <button class="btn btn-danger" id="confirmModalConfirmBtn">
+                    <i class="fas fa-trash-alt"></i>
+                    حذف
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Loading Overlay -->
+    <div class="loading-overlay" id="loadingOverlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <span>جاري التحميل...</span>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            var urlParams = new URLSearchParams(window.location.search);
+            var customerId = urlParams.get('id');
+
+            if (!customerId) {
+                document.getElementById('customerDetailHeader').innerHTML =
+                    '<div class="empty-state">' +
+                    '    <div class="empty-state-content">' +
+                    '        <i class="fas fa-user-slash"></i>' +
+                    '        <p>لم يتم تحديد عميل</p>' +
+                    '        <a href="customers.html" class="btn btn-primary mt-2">' +
+                    '            <i class="fas fa-arrow-right"></i> العودة للعملاء' +
+                    '        </a>' +
+                    '    </div>' +
+                    '</div>';
+                return;
+            }
+
+            var addProductBtn = document.getElementById('addProductBtn');
+            if (addProductBtn) {
+                addProductBtn.addEventListener('click', function() {
+                    openProductModal(customerId);
+                });
+            }
+
+            function updateNotificationBadge() {
+                var stats = ReportsEngine.getOverallStats();
+                var badge = document.getElementById('sidebarNotificationBadge');
+                var dot = document.getElementById('topbarNotificationDot');
+                if (badge) badge.textContent = stats.overdueInstallments;
+                if (dot) {
+                    if (stats.overdueInstallments > 0) {
+                        dot.classList.add('active');
+                    } else {
+                        dot.classList.remove('active');
+                    }
+                }
+            }
+
+            updateNotificationBadge();
+        });
+    </script>
+</body>
+</html>
