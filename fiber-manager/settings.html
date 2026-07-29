@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>الإعدادات - مخزون الفني</title>
+</head>
+<body data-page="settings">
+  <header class="header">
+    <div class="flex-between w-full">
+      <div class="flex" style="gap:8px;align-items:center;">
+        <a href="index.html" class="header-back">←</a>
+        <span class="header-title">⚙️ الإعدادات</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="card">
+      <div class="settings-item">
+        <div class="si-info">
+          <div class="si-title">🌙 الوضع الليلي</div>
+          <div class="si-desc">تفعيل الوضع الداكن للتطبيق</div>
+        </div>
+        <div class="si-action">
+          <label class="toggle">
+            <input type="checkbox" id="darkModeToggle" onchange="toggleTheme()">
+            <span class="slider"></span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="settings-item" onclick="backupData()" style="cursor:pointer;">
+        <div class="si-info">
+          <div class="si-title">💾 نسخ احتياطي</div>
+          <div class="si-desc">تصدير جميع البيانات كملف JSON</div>
+        </div>
+        <div class="si-action" style="font-size:1.2rem;">📥</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="settings-item" onclick="document.getElementById('restoreInput').click()" style="cursor:pointer;">
+        <div class="si-info">
+          <div class="si-title">📂 استعادة نسخة احتياطية</div>
+          <div class="si-desc">استيراد البيانات من ملف JSON</div>
+        </div>
+        <div class="si-action" style="font-size:1.2rem;">📤</div>
+      </div>
+      <input type="file" id="restoreInput" accept=".json" style="display:none;" onchange="handleRestore(event)">
+    </div>
+
+    <div class="card">
+      <div class="settings-item" onclick="resetApp()" style="cursor:pointer;">
+        <div class="si-info">
+          <div class="si-title" style="color:var(--danger);">⚠️ إعادة تعيين التطبيق</div>
+          <div class="si-desc">حذف جميع البيانات بشكل نهائي</div>
+        </div>
+        <div class="si-action" style="font-size:1.2rem;">🗑</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="text-align:center;padding:8px 0;">
+        <div style="font-size:2rem;margin-bottom:8px;">🔌</div>
+        <div style="font-weight:700;font-size:1rem;">مخزون الفني</div>
+        <div style="font-size:0.75rem;color:var(--text-secondary);margin-top:4px;">الإصدار 1.0.0</div>
+        <div style="font-size:0.7rem;color:var(--text-light);margin-top:8px;">جميع الحقوق محفوظة © 2025</div>
+        <div style="font-size:0.7rem;color:var(--text-light);">مصمم خصيصاً لفني الألياف البصرية</div>
+      </div>
+    </div>
+
+    <div style="height:24px;"></div>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span><span>الرئيسية</span></a>
+    <a href="materials.html" class="nav-item"><span class="nav-icon">📦</span><span>المواد</span></a>
+    <a href="new-job.html" class="nav-item"><span class="nav-icon">➕</span><span>مهمة</span></a>
+    <a href="history.html" class="nav-item"><span class="nav-icon">📋</span><span>السجل</span></a>
+    <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span>الإعدادات</span></a>
+  </nav>
+
+  <script src="script.js"></script>
+  <script>
+    function initSettings() {
+      const s = DB.getSettings();
+      document.getElementById('darkModeToggle').checked = s.darkMode;
+    }
+
+    function handleRestore(event) {
+      const file = event.target.files[0];
+      if (file) restoreData(file);
+      event.target.value = '';
+    }
+
+    async function resetApp() {
+      const ok = await showConfirm(
+        '⚠️ تحذير!',
+        'هل أنت متأكد من حذف جميع البيانات؟ هذا الإجراء لا يمكن التراجع عنه!',
+        'نعم، احذف الكل',
+        'إلغاء'
+      );
+      if (ok) {
+        DB.resetAll();
+        localStorage.removeItem('fiber_job_draft');
+        showToast('تم حذف جميع البيانات', 'info');
+        setTimeout(() => location.reload(), 1500);
+      }
+    }
+
+    initSettings();
+  </script>
+</body>
+</html>

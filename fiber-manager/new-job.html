@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>مهمة جديدة - مخزون الفني</title>
+</head>
+<body data-page="new-job">
+  <header class="header">
+    <div class="flex-between w-full">
+      <div class="flex" style="gap:8px;align-items:center;">
+        <a href="index.html" class="header-back">←</a>
+        <span class="header-title">➕ مهمة جديدة</span>
+      </div>
+      <span id="autoSaveBadge" style="font-size:0.7rem;color:var(--text-light);font-weight:500;"></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="form-group">
+      <label class="form-label">اسم المشترك *</label>
+      <input type="text" class="form-input form-input-lg" id="subscriberName" placeholder="اسم المشترك" oninput="autoSave()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">اسم المستخدم *</label>
+      <input type="text" class="form-input form-input-lg" id="username" placeholder="اسم المستخدم" oninput="autoSave()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">رقم الهاتف (اختياري)</label>
+      <input type="tel" class="form-input" id="phone" placeholder="رقم الهاتف" oninput="autoSave()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">العنوان (اختياري)</label>
+      <input type="text" class="form-input" id="address" placeholder="العنوان" oninput="autoSave()">
+    </div>
+    <div class="form-group">
+      <label class="form-label">نوع المهمة *</label>
+      <select class="form-select" id="jobType" onchange="autoSave()">
+        <option value="">اختر نوع المهمة</option>
+        <option value="تركيب جديد">🔧 تركيب جديد</option>
+        <option value="صيانة">🛠 صيانة</option>
+        <option value="نقل خدمة">🚚 نقل خدمة</option>
+        <option value="إعادة توصيل">🔌 إعادة توصيل</option>
+        <option value="فحص">🔍 فحص</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label class="form-label">ملاحظات</label>
+      <textarea class="form-textarea" id="notes" placeholder="ملاحظات إضافية" oninput="autoSave()"></textarea>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="section-title"><span>🧰</span> المواد المستخدمة</div>
+
+    <div class="add-material-form" id="addMaterialForm">
+      <div class="am-row">
+        <div class="form-group material-select-wrapper">
+          <label class="form-label">المادة</label>
+          <input type="text" class="form-input" id="materialSearchInput" placeholder="ابحث عن مادة..." autocomplete="off" oninput="filterMaterialDropdown()" onfocus="openMaterialDropdown()">
+          <div class="material-dropdown" id="materialDropdown"></div>
+        </div>
+        <div class="form-group" style="max-width:100px;">
+          <label class="form-label">الكمية</label>
+          <input type="number" class="form-input" id="materialQty" placeholder="0" min="1" value="1">
+        </div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="addSelectedMaterial()">➕ إضافة المادة</button>
+    </div>
+
+    <div id="selectedMaterials"></div>
+
+    <div class="divider"></div>
+
+    <button class="btn btn-success" id="saveJobBtn" onclick="saveJob()">💾 حفظ المهمة</button>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span><span>الرئيسية</span></a>
+    <a href="materials.html" class="nav-item"><span class="nav-icon">📦</span><span>المواد</span></a>
+    <a href="new-job.html" class="nav-item"><span class="nav-icon">➕</span><span>مهمة</span></a>
+    <a href="history.html" class="nav-item"><span class="nav-icon">📋</span><span>السجل</span></a>
+    <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span>الإعدادات</span></a>
+  </nav>
+
+  <script src="script.js"></script>
+  <script>
+    let selectedJobMaterials = [];
+    let selectedMaterialId = null;
+    let autoSaveTimer = null;
+    let editingJobId = null;
+
+    function openMaterialDropdown() {
+      const dd = document.getElementById('materialDropdown');
+      dd.classList.add('open');
+      filterMaterialDropdown();
+    }
+
+    function filterMaterialDropdown() {
+      const q = document.getElementById('materialSearchInput').value.toLowerCase();
+      const materials = DB.getMaterials();
+      const dd = document.getElementById('materialDropdown');
+      const filtered = materials.filter(m => m.name.toLowerCase().includes(q));
+      if (filtered.length === 0) {
+        dd.innerHTML = '<div class="material-dropdown-item" style="color:var(--text-light);">لا توجد مواد</div>';
+      } else {
+        dd.innerHTML = filtered.map(m => `
+          <div class="material-dropdown-item" onclick="selectMaterialFromDropdown('${m.id}','${m.name.replace(/'/g,"\\'")}','${m.unit}')">
+            ${m.name} <span class="md-unit">(${m.unit} · مخزون: ${m.currentQuantity})</span>
+          </div>
+        `).join('');
+      }
+      if (!dd.classList.contains('open')) dd.classList.add('open');
+    }
+
+    function selectMaterialFromDropdown(id, name, unit) {
+      selectedMaterialId = id;
+      document.getElementById('materialSearchInput').value = name;
+      document.getElementById('materialDropdown').classList.remove('open');
+      document.getElementById('materialQty').focus();
+    }
+
+    document.addEventListener('click', (e) => {
+      const dd = document.getElementById('materialDropdown');
+      if (dd && !e.target.closest('.material-select-wrapper')) {
+        dd.classList.remove('open');
+      }
+    });
+
+    function addSelectedMaterial() {
+      if (!selectedMaterialId) {
+        const name = document.getElementById('materialSearchInput').value.trim();
+        if (!name) { showToast('يرجى اختيار مادة', 'error'); return; }
+        const materials = DB.getMaterials();
+        const found = materials.find(m => m.name === name);
+        if (found) {
+          selectedMaterialId = found.id;
+        } else {
+          showToast('لم يتم العثور على المادة', 'error');
+          return;
+        }
+      }
+      const qty = parseInt(document.getElementById('materialQty').value) || 1;
+      const material = DB.getMaterial(selectedMaterialId);
+      if (!material) { showToast('المادة غير موجودة', 'error'); return; }
+      if (qty <= 0) { showToast('الكمية يجب أن تكون 1 أو أكثر', 'error'); return; }
+      if (qty > material.currentQuantity) { showToast('الكمية المطلوبة أكبر من المخزون المتاح', 'warning'); return; }
+
+      const existing = selectedJobMaterials.findIndex(m => m.id === selectedMaterialId);
+      if (existing > -1) {
+        const newQty = selectedJobMaterials[existing].quantity + qty;
+        if (newQty > material.currentQuantity) { showToast('الكمية الإجمالية أكبر من المخزون', 'warning'); return; }
+        selectedJobMaterials[existing].quantity = newQty;
+        showToast(`تم تحديث كمية ${material.name}`, 'success');
+      } else {
+        selectedJobMaterials.push({ id: selectedMaterialId, name: material.name, unit: material.unit, quantity: qty });
+        showToast(`تم إضافة ${material.name}`, 'success');
+      }
+
+      selectedMaterialId = null;
+      document.getElementById('materialSearchInput').value = '';
+      document.getElementById('materialQty').value = '1';
+      renderSelectedMaterials();
+      autoSave();
+    }
+
+    function renderSelectedMaterials() {
+      const container = document.getElementById('selectedMaterials');
+      if (selectedJobMaterials.length === 0) {
+        container.innerHTML = '<div style="text-align:center;padding:24px;color:var(--text-light);font-size:0.85rem;">لم يتم إضافة مواد بعد</div>';
+        return;
+      }
+      container.innerHTML = selectedJobMaterials.map((m, i) => `
+        <div class="material-item">
+          <div class="mi-info">
+            <div class="mi-name">${m.name}</div>
+            <div class="mi-detail">${m.quantity} ${m.unit}</div>
+          </div>
+          <button class="mi-remove" onclick="removeJobMaterial(${i})">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function removeJobMaterial(idx) {
+      selectedJobMaterials.splice(idx, 1);
+      renderSelectedMaterials();
+      autoSave();
+    }
+
+    async function saveJob() {
+      const subscriberName = document.getElementById('subscriberName').value.trim();
+      const username = document.getElementById('username').value.trim();
+      const phone = document.getElementById('phone').value.trim();
+      const address = document.getElementById('address').value.trim();
+      const jobType = document.getElementById('jobType').value;
+      const notes = document.getElementById('notes').value.trim();
+
+      if (!subscriberName) { showToast('يرجى إدخال اسم المشترك', 'error'); document.getElementById('subscriberName').focus(); return; }
+      if (!username) { showToast('يرجى إدخال اسم المستخدم', 'error'); document.getElementById('username').focus(); return; }
+      if (!jobType) { showToast('يرجى اختيار نوع المهمة', 'error'); return; }
+      if (selectedJobMaterials.length === 0) { showToast('يرجى إضافة مادة واحدة على الأقل', 'error'); return; }
+
+      if (editingJobId) {
+        const existing = DB.getJob(editingJobId);
+        if (existing) {
+          for (const m of existing.materials) {
+            const mat = DB.getMaterial(m.id);
+            if (mat) DB.updateMaterial(m.id, { currentQuantity: mat.currentQuantity + m.quantity });
+          }
+          for (const m of selectedJobMaterials) {
+            const mat = DB.getMaterial(m.id);
+            if (mat) {
+              const newQty = mat.currentQuantity - m.quantity;
+              DB.updateMaterial(m.id, { currentQuantity: Math.max(0, newQty) });
+            }
+          }
+          DB.updateJob(editingJobId, { subscriberName, username, phone, address, jobType, notes, materials: selectedJobMaterials.map(m => ({ id: m.id, name: m.name, unit: m.unit, quantity: m.quantity })) });
+          clearDraft();
+          await showSuccessAnimation('تم تحديث المهمة بنجاح!', `معرف المهمة: ${editingJobId}`);
+          location.href = 'history.html';
+          return;
+        }
+      }
+
+      const job = {
+        subscriberName,
+        username,
+        phone,
+        address,
+        jobType,
+        notes,
+        date: new Date().toISOString(),
+        time: new Date().toISOString(),
+        materials: selectedJobMaterials.map(m => ({ id: m.id, name: m.name, unit: m.unit, quantity: m.quantity }))
+      };
+
+      for (const m of selectedJobMaterials) {
+        const mat = DB.getMaterial(m.id);
+        if (mat) {
+          const newQty = mat.currentQuantity - m.quantity;
+          DB.updateMaterial(m.id, { currentQuantity: Math.max(0, newQty) });
+        }
+      }
+
+      DB.addJob(job);
+      clearDraft();
+      await showSuccessAnimation('تم حفظ المهمة بنجاح!', `معرف المهمة: ${job.id}`);
+      location.href = 'history.html';
+    }
+
+    function autoSave() {
+      clearTimeout(autoSaveTimer);
+      autoSaveTimer = setTimeout(() => {
+        const data = {
+          subscriberName: document.getElementById('subscriberName').value,
+          username: document.getElementById('username').value,
+          phone: document.getElementById('phone').value,
+          address: document.getElementById('address').value,
+          jobType: document.getElementById('jobType').value,
+          notes: document.getElementById('notes').value,
+          materials: selectedJobMaterials
+        };
+        localStorage.setItem('fiber_job_draft', JSON.stringify(data));
+        document.getElementById('autoSaveBadge').textContent = 'تم الحفظ التلقائي ✓';
+        setTimeout(() => { document.getElementById('autoSaveBadge').textContent = ''; }, 3000);
+      }, 500);
+    }
+
+    function loadDraft() {
+      const params = new URLSearchParams(location.search);
+      const editId = params.get('edit');
+      if (editId) {
+        const j = DB.getJob(editId);
+        if (j) {
+          editingJobId = editId;
+          document.getElementById('subscriberName').value = j.subscriberName || '';
+          document.getElementById('username').value = j.username || '';
+          document.getElementById('phone').value = j.phone || '';
+          document.getElementById('address').value = j.address || '';
+          if (j.jobType) document.getElementById('jobType').value = j.jobType;
+          document.getElementById('notes').value = j.notes || '';
+          if (j.materials) {
+            selectedJobMaterials = j.materials.map(m => ({ ...m }));
+            renderSelectedMaterials();
+          }
+          document.querySelector('.header-title').textContent = '✏️ تعديل مهمة';
+          document.getElementById('saveJobBtn').textContent = '💾 تحديث المهمة';
+          return;
+        }
+      }
+      try {
+        const d = JSON.parse(localStorage.getItem('fiber_job_draft'));
+        if (d) {
+          document.getElementById('subscriberName').value = d.subscriberName || '';
+          document.getElementById('username').value = d.username || '';
+          document.getElementById('phone').value = d.phone || '';
+          document.getElementById('address').value = d.address || '';
+          if (d.jobType) document.getElementById('jobType').value = d.jobType;
+          document.getElementById('notes').value = d.notes || '';
+          if (d.materials) {
+            selectedJobMaterials = d.materials;
+            renderSelectedMaterials();
+          }
+        }
+      } catch {}
+    }
+
+    function clearDraft() {
+      localStorage.removeItem('fiber_job_draft');
+      localStorage.removeItem('fiber_edit_job');
+      selectedJobMaterials = [];
+      editingJobId = null;
+    }
+
+    loadDraft();
+  </script>
+</body>
+</html>

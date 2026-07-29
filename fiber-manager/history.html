@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>السجل - مخزون الفني</title>
+</head>
+<body data-page="history">
+  <header class="header">
+    <div class="flex-between w-full">
+      <div class="flex" style="gap:8px;align-items:center;">
+        <a href="index.html" class="header-back">←</a>
+        <span class="header-title">📋 سجل المهام</span>
+      </div>
+      <span style="font-size:0.75rem;color:var(--text-secondary);font-weight:500;" id="jobCount">0</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="form-input" id="searchInput" placeholder="بحث باسم المشترك أو المستخدم..." oninput="renderJobs()">
+    </div>
+
+    <div id="jobsList"></div>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span><span>الرئيسية</span></a>
+    <a href="materials.html" class="nav-item"><span class="nav-icon">📦</span><span>المواد</span></a>
+    <a href="new-job.html" class="nav-item"><span class="nav-icon">➕</span><span>مهمة</span></a>
+    <a href="history.html" class="nav-item"><span class="nav-icon">📋</span><span>السجل</span></a>
+    <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span>الإعدادات</span></a>
+  </nav>
+
+  <script src="script.js"></script>
+  <script>
+    function renderJobs() {
+      const q = document.getElementById('searchInput').value;
+      let list = DB.getJobs();
+      if (q.trim()) list = filterList(list, q, ['subscriberName', 'username', 'jobType']);
+      document.getElementById('jobCount').textContent = list.length;
+      const container = document.getElementById('jobsList');
+
+      if (list.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">لا توجد مهام</div><div class="empty-text">المهام المسجلة ستظهر هنا</div><a href="new-job.html" class="btn btn-primary" style="width:auto;padding:12px 32px;">➕ مهمة جديدة</a></div>';
+        return;
+      }
+
+      container.innerHTML = list.map(j => `
+        <div class="job-card">
+          <div class="jc-top">
+            <div>
+              <div class="jc-name">${j.subscriberName}</div>
+              <div class="jc-username">@${j.username}</div>
+            </div>
+            <span class="badge badge-info">${j.jobType}</span>
+          </div>
+          <div class="jc-bottom">
+            <div>
+              <span class="jc-date">${formatDate(j.date)}</span>
+              <span style="margin-right:8px;font-size:0.7rem;color:var(--text-light);">${(j.materials||[]).length} مواد</span>
+            </div>
+            <div class="jc-actions">
+              <button class="jc-view" onclick="viewJob('${j.id}')">👁</button>
+              <button class="jc-view" onclick="editJob('${j.id}')">✏️</button>
+              <button class="jc-delete" onclick="deleteJobConfirm('${j.id}')">🗑</button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function viewJob(id) {
+      const j = DB.getJob(id);
+      if (!j) return;
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.innerHTML = `
+        <div class="modal" style="max-width:100%;max-height:90vh;overflow-y:auto;">
+          <div class="modal-title">📄 تفاصيل المهمة</div>
+          <div style="font-size:0.7rem;color:var(--text-light);margin-bottom:12px;">المعرف: ${j.id}</div>
+          <div class="detail-row"><span class="dr-label">المشترك</span><span class="dr-value">${j.subscriberName}</span></div>
+          <div class="detail-row"><span class="dr-label">المستخدم</span><span class="dr-value">${j.username}</span></div>
+          ${j.phone ? `<div class="detail-row"><span class="dr-label">الهاتف</span><span class="dr-value" dir="ltr">${j.phone}</span></div>` : ''}
+          ${j.address ? `<div class="detail-row"><span class="dr-label">العنوان</span><span class="dr-value">${j.address}</span></div>` : ''}
+          <div class="detail-row"><span class="dr-label">التاريخ</span><span class="dr-value">${formatDate(j.date)}</span></div>
+          <div class="detail-row"><span class="dr-label">الوقت</span><span class="dr-value">${formatTime(j.time)}</span></div>
+          <div class="detail-row"><span class="dr-label">النوع</span><span class="dr-value">${j.jobType}</span></div>
+          ${j.notes ? `<div class="detail-row"><span class="dr-label">ملاحظات</span><span class="dr-value">${j.notes}</span></div>` : ''}
+          <div style="margin-top:12px;font-weight:600;font-size:0.9rem;">🧰 المواد المستخدمة</div>
+          ${(j.materials||[]).map(m => `
+            <div class="material-item" style="margin-top:6px;">
+              <div class="mi-info">
+                <div class="mi-name">${m.name}</div>
+                <div class="mi-detail">${m.quantity} ${m.unit}</div>
+              </div>
+            </div>
+          `).join('') || '<div style="color:var(--text-light);font-size:0.85rem;padding:8px 0;">لا توجد مواد</div>'}
+          <div class="modal-actions" style="margin-top:16px;">
+            <button class="btn btn-secondary btn-sm" onclick="this.closest('.modal-overlay').remove()">إغلاق</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+    }
+
+    function editJob(id) {
+      const j = DB.getJob(id);
+      if (!j) return;
+      localStorage.setItem('fiber_edit_job', JSON.stringify(j));
+      location.href = `new-job.html?edit=${id}`;
+    }
+
+    async function deleteJobConfirm(id) {
+      const j = DB.getJob(id);
+      if (!j) return;
+      const ok = await showConfirm('تأكيد الحذف', `هل أنت متأكد من حذف مهمة "${j.subscriberName}"؟`);
+      if (ok) {
+        DB.deleteJob(id);
+        renderJobs();
+        showToast('تم حذف المهمة', 'info');
+      }
+    }
+
+    (function checkUrlParam() {
+      const params = new URLSearchParams(location.search);
+      const viewId = params.get('view');
+      if (viewId) {
+        setTimeout(() => viewJob(viewId), 300);
+        history.replaceState(null, '', 'history.html');
+      }
+    })();
+
+    renderJobs();
+  </script>
+</body>
+</html>

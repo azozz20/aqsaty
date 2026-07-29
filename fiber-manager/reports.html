@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>التقارير - مخزون الفني</title>
+</head>
+<body data-page="reports">
+  <header class="header">
+    <div class="flex-between w-full">
+      <div class="flex" style="gap:8px;align-items:center;">
+        <a href="index.html" class="header-back">←</a>
+        <span class="header-title">📊 التقارير</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="report-card">
+      <div class="rc-header">
+        <span class="rc-title">📅 مهام اليوم</span>
+        <span class="rc-value" id="dailyJobs">0</span>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="rc-header">
+        <span class="rc-title">📅 مهام هذا الشهر</span>
+        <span class="rc-value" id="monthlyJobs">0</span>
+      </div>
+    </div>
+
+    <div class="report-card">
+      <div class="rc-header">
+        <span class="rc-title">📦 إجمالي المواد المستخدمة</span>
+        <span class="rc-value" id="totalUsedMaterials">0</span>
+      </div>
+    </div>
+
+    <div class="card" id="lowStockReport">
+      <div class="card-header">
+        <span class="card-title">🔴 المواد منخفضة المخزون</span>
+        <span class="badge badge-danger" id="lowStockBadge">0</span>
+      </div>
+      <div id="lowStockList"></div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📊 أكثر المواد استخداماً</span>
+      </div>
+      <div id="topMaterials"></div>
+    </div>
+
+    <div class="divider"></div>
+
+    <button class="btn btn-primary" onclick="exportPDFReport()">📄 تصدير PDF</button>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span><span>الرئيسية</span></a>
+    <a href="materials.html" class="nav-item"><span class="nav-icon">📦</span><span>المواد</span></a>
+    <a href="new-job.html" class="nav-item"><span class="nav-icon">➕</span><span>مهمة</span></a>
+    <a href="history.html" class="nav-item"><span class="nav-icon">📋</span><span>السجل</span></a>
+    <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span>الإعدادات</span></a>
+  </nav>
+
+  <script src="script.js"></script>
+  <script>
+    function loadReports() {
+      const jobs = DB.getJobs();
+      const materials = DB.getMaterials();
+      const today = new Date().toDateString();
+      const now = new Date();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      const dailyJobs = jobs.filter(j => new Date(j.date).toDateString() === today);
+      const monthlyJobs = jobs.filter(j => new Date(j.date) >= monthStart);
+
+      document.getElementById('dailyJobs').textContent = dailyJobs.length;
+      document.getElementById('monthlyJobs').textContent = monthlyJobs.length;
+
+      const materialUsage = {};
+      jobs.forEach(j => {
+        (j.materials || []).forEach(m => {
+          materialUsage[m.name] = (materialUsage[m.name] || 0) + m.quantity;
+        });
+      });
+      const totalUsed = Object.values(materialUsage).reduce((a, b) => a + b, 0);
+      document.getElementById('totalUsedMaterials').textContent = totalUsed;
+
+      const sortedMats = Object.entries(materialUsage).sort((a, b) => b[1] - a[1]).slice(0, 10);
+      const topContainer = document.getElementById('topMaterials');
+      if (sortedMats.length === 0) {
+        topContainer.innerHTML = '<div style="color:var(--text-light);font-size:0.85rem;padding:16px 0;text-align:center;">لا توجد بيانات كافية</div>';
+      } else {
+        const maxVal = sortedMats[0][1];
+        topContainer.innerHTML = sortedMats.map(([name, qty]) => `
+          <div class="report-list-item">
+            <span class="rli-name">${name}</span>
+            <span class="rli-count">${qty}</span>
+          </div>
+          <div style="height:4px;background:var(--border);border-radius:2px;margin-bottom:4px;overflow:hidden;">
+            <div style="height:100%;width:${(qty/maxVal)*100}%;background:linear-gradient(90deg,var(--primary),var(--secondary));border-radius:2px;transition:width 0.6s ease;"></div>
+          </div>
+        `).join('');
+      }
+
+      const low = DB.getLowStock();
+      document.getElementById('lowStockBadge').textContent = low.length;
+      const lowContainer = document.getElementById('lowStockList');
+      if (low.length === 0) {
+        lowContainer.innerHTML = '<div style="color:var(--text-light);font-size:0.85rem;padding:8px 0;text-align:center;">✅ جميع المواد متوفرة بكميات كافية</div>';
+      } else {
+        lowContainer.innerHTML = low.map(m => `
+          <div class="report-list-item">
+            <span class="rli-name">${m.name}</span>
+            <span class="rli-count" style="color:var(--danger);">${m.currentQuantity} / ${m.minimumQuantity} ${m.unit}</span>
+          </div>
+        `).join('');
+      }
+    }
+
+    function exportPDFReport() {
+      const now = new Date();
+      const jobs = DB.getJobs();
+      const materials = DB.getMaterials();
+      const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+      const monthlyJobs = jobs.filter(j => new Date(j.date) >= monthStart);
+
+      const materialUsage = {};
+      jobs.forEach(j => {
+        (j.materials || []).forEach(m => {
+          materialUsage[m.name] = (materialUsage[m.name] || 0) + m.quantity;
+        });
+      });
+      const sortedMats = Object.entries(materialUsage).sort((a, b) => b[1] - a[1]);
+      const low = DB.getLowStock();
+
+      let html = `<h1>📊 تقرير الألياف البصرية</h1>
+        <p>تاريخ التقرير: ${formatDate(now)}</p>
+        <hr>
+        <div class="report-title">📅 ملخص المهام</div>
+        <table><tr><th>البيان</th><th>العدد</th></tr>
+        <tr><td>مهام اليوم</td><td>${jobs.filter(j => new Date(j.date).toDateString() === now.toDateString()).length}</td></tr>
+        <tr><td>مهام هذا الشهر</td><td>${monthlyJobs.length}</td></tr>
+        <tr><td>إجمالي المهام</td><td>${jobs.length}</td></tr>
+        </table>
+
+        <div class="report-title">📦 المواد منخفضة المخزون</div>
+        ${low.length ? `<table><tr><th>المادة</th><th>الكمية</th><th>الحد الأدنى</th></tr>
+        ${low.map(m => `<tr><td>${m.name}</td><td>${m.currentQuantity}</td><td>${m.minimumQuantity} ${m.unit}</td></tr>`).join('')}</table>`
+        : '<p>✅ جميع المواد متوفرة</p>'}
+
+        <div class="report-title">📊 أكثر المواد استخداماً</div>
+        ${sortedMats.length ? `<table><tr><th>المادة</th><th>الكمية المستخدمة</th></tr>
+        ${sortedMats.map(([name, qty]) => `<tr><td>${name}</td><td>${qty}</td></tr>`).join('')}</table>`
+        : '<p>لا توجد بيانات</p>'}
+
+        <div class="total">إجمالي المواد المستخدمة: ${Object.values(materialUsage).reduce((a, b) => a + b, 0)}</div>
+        <p style="margin-top:24px;font-size:0.8rem;color:#999;">تم إنشاء هذا التقرير بواسطة تطبيق مخزون الفني</p>`;
+
+      exportPDF('تقرير الألياف البصرية', html);
+    }
+
+    loadReports();
+  </script>
+</body>
+</html>

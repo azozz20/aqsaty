@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="description" content="مدير أعمال فني الألياف البصرية">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>الرئيسية - مخزون الفني</title>
+</head>
+<body data-page="index">
+  <header class="header">
+    <div class="flex-between w-full">
+      <span class="header-title">🔌 مخزون الفني</span>
+      <span id="headerDate" style="font-size:0.75rem;color:var(--text-secondary);font-weight:500;"></span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="stats-grid" id="statsGrid">
+      <div class="stat-card slide-up"><div class="stat-icon">📦</div><div class="stat-label">إجمالي المواد</div><div class="stat-value" id="totalMaterials">0</div></div>
+      <div class="stat-card slide-up" style="animation-delay:0.1s"><div class="stat-icon">🔴</div><div class="stat-label">مخزون منخفض</div><div class="stat-value" id="lowStockCount">0</div></div>
+      <div class="stat-card slide-up" style="animation-delay:0.15s"><div class="stat-icon">🛠</div><div class="stat-label">مهام اليوم</div><div class="stat-value" id="todayJobs">0</div></div>
+      <div class="stat-card slide-up" style="animation-delay:0.2s"><div class="stat-icon">📋</div><div class="stat-label">إجمالي المهام</div><div class="stat-value" id="totalJobs">0</div></div>
+    </div>
+
+    <div class="section-title"><span>⚡</span> إجراءات سريعة</div>
+    <div class="quick-actions stagger">
+      <a href="new-job.html" class="quick-btn"><span class="qb-icon">➕</span> مهمة جديدة</a>
+      <a href="materials.html" class="quick-btn"><span class="qb-icon">📦</span> المواد</a>
+      <a href="history.html" class="quick-btn"><span class="qb-icon">📋</span> السجل</a>
+      <a href="reports.html" class="quick-btn"><span class="qb-icon">📊</span> التقارير</a>
+    </div>
+
+    <div class="section-title"><span>🆕</span> آخر المهام</div>
+    <div id="recentJobs"></div>
+  </main>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span><span>الرئيسية</span></a>
+    <a href="materials.html" class="nav-item"><span class="nav-icon">📦</span><span>المواد</span></a>
+    <a href="new-job.html" class="nav-item"><span class="nav-icon">➕</span><span>مهمة</span></a>
+    <a href="history.html" class="nav-item"><span class="nav-icon">📋</span><span>السجل</span></a>
+    <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span>الإعدادات</span></a>
+  </nav>
+
+  <script src="script.js"></script>
+  <script>
+    function loadHome() {
+      const materials = DB.getMaterials();
+      const jobs = DB.getJobs();
+      const today = new Date().toDateString();
+
+      document.getElementById('totalMaterials').textContent = materials.length;
+      document.getElementById('lowStockCount').textContent = DB.getLowStock().length;
+      document.getElementById('todayJobs').textContent = jobs.filter(j => new Date(j.date).toDateString() === today).length;
+      document.getElementById('totalJobs').textContent = jobs.length;
+
+      const now = new Date();
+      document.getElementById('headerDate').textContent = now.toLocaleDateString('ar-EG', { weekday:'short', month:'short', day:'numeric' });
+
+      const container = document.getElementById('recentJobs');
+      const recent = jobs.slice(0, 5);
+      if (recent.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div><div class="empty-title">لا توجد مهام بعد</div><div class="empty-text">قم بإنشاء مهمة جديدة للبدء</div><a href="new-job.html" class="btn btn-primary" style="width:auto;padding:12px 32px;">➕ إنشاء مهمة</a></div>';
+        return;
+      }
+      container.innerHTML = recent.map(j => `
+        <div class="job-card" onclick="location.href='history.html?view=${j.id}'">
+          <div class="jc-top">
+            <div>
+              <div class="jc-name">${j.subscriberName}</div>
+              <div class="jc-username">${j.username}</div>
+            </div>
+            <span class="badge badge-info">${j.jobType}</span>
+          </div>
+          <div class="jc-bottom">
+            <span class="jc-date">${formatDate(j.date)}</span>
+            <span style="font-size:0.75rem;color:var(--text-secondary);">${(j.materials||[]).length} مواد</span>
+          </div>
+        </div>
+      `).join('');
+    }
+    loadHome();
+  </script>
+</body>
+</html>

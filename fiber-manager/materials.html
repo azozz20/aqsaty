@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0,user-scalable=no,viewport-fit=cover">
+  <meta name="theme-color" content="#6c5ce7">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="style.css">
+  <title>المواد - مخزون الفني</title>
+</head>
+<body data-page="materials">
+  <header class="header">
+    <div class="flex-between w-full">
+      <div class="flex" style="gap:8px;align-items:center;">
+        <a href="index.html" class="header-back">←</a>
+        <span class="header-title">📦 المواد</span>
+      </div>
+      <span style="font-size:0.75rem;color:var(--text-secondary);font-weight:500;" id="matCount">0</span>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="search-box">
+      <span class="search-icon">🔍</span>
+      <input type="text" class="form-input" id="searchInput" placeholder="بحث عن مادة..." oninput="renderMaterials()">
+    </div>
+
+    <div id="materialsList"></div>
+  </main>
+
+  <button class="fab" id="addMaterialBtn" onclick="openMaterialModal()">+</button>
+
+  <nav class="bottom-nav">
+    <a href="index.html" class="nav-item"><span class="nav-icon">🏠</span><span>الرئيسية</span></a>
+    <a href="materials.html" class="nav-item"><span class="nav-icon">📦</span><span>المواد</span></a>
+    <a href="new-job.html" class="nav-item"><span class="nav-icon">➕</span><span>مهمة</span></a>
+    <a href="history.html" class="nav-item"><span class="nav-icon">📋</span><span>السجل</span></a>
+    <a href="settings.html" class="nav-item"><span class="nav-icon">⚙️</span><span>الإعدادات</span></a>
+  </nav>
+
+  <script src="script.js"></script>
+  <script>
+    let editingMaterialId = null;
+
+    function renderMaterials() {
+      const q = document.getElementById('searchInput').value;
+      let list = DB.getMaterials();
+      if (q.trim()) list = filterList(list, q, ['name', 'category', 'notes']);
+      const container = document.getElementById('materialsList');
+      document.getElementById('matCount').textContent = list.length;
+      if (list.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="empty-icon">📦</div><div class="empty-title">لا توجد مواد</div><div class="empty-text">أضف موادك الأولى بالضغط على الزر أدناه</div></div>';
+        return;
+      }
+      container.innerHTML = list.map(m => {
+        const low = m.currentQuantity <= m.minimumQuantity;
+        return `
+          <div class="card ${low ? 'low-stock' : ''}">
+            <div class="card-header">
+              <div class="flex" style="gap:10px;align-items:center;">
+                <span style="font-size:1.6rem;">${low ? '🔴' : '📦'}</span>
+                <div>
+                  <div style="font-weight:700;font-size:1rem;">${m.name}</div>
+                  <div style="font-size:0.75rem;color:var(--text-secondary);">${m.category || 'عام'} · ${m.unit}</div>
+                </div>
+              </div>
+              ${low ? '<span class="badge badge-danger">مخزون منخفض</span>' : ''}
+            </div>
+            <div class="flex-between" style="margin-top:8px;">
+              <div>
+                <span style="font-size:1.4rem;font-weight:800;">${m.currentQuantity}</span>
+                <span style="font-size:0.75rem;color:var(--text-secondary);"> / ${m.minimumQuantity} ${m.unit}</span>
+              </div>
+            </div>
+            ${m.notes ? `<div style="font-size:0.8rem;color:var(--text-secondary);margin-top:6px;">📝 ${m.notes}</div>` : ''}
+            <div class="card-footer">
+              <button class="btn btn-secondary btn-sm" onclick="editMaterial('${m.id}')">✏️ تعديل</button>
+              <button class="btn btn-danger btn-sm" onclick="deleteMaterial('${m.id}')">🗑 حذف</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openMaterialModal(data) {
+      editingMaterialId = data ? data.id : null;
+      const overlay = document.createElement('div');
+      overlay.className = 'modal-overlay';
+      overlay.innerHTML = `
+        <div class="modal" style="max-width:100%;">
+          <div class="modal-title">${data ? '✏️ تعديل مادة' : '➕ إضافة مادة'}</div>
+          <div class="form-group">
+            <label class="form-label">اسم المادة *</label>
+            <input type="text" class="form-input" id="mName" value="${data ? data.name : ''}" placeholder="اسم المادة">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الوحدة *</label>
+            <select class="form-select" id="mUnit">
+              <option value="متر" ${data && data.unit === 'متر' ? 'selected' : ''}>متر</option>
+              <option value="قطعة" ${data && data.unit === 'قطعة' ? 'selected' : ''}>قطعة</option>
+              <option value="حبة" ${data && data.unit === 'حبة' ? 'selected' : ''}>حبة</option>
+              <option value="كجم" ${data && data.unit === 'كجم' ? 'selected' : ''}>كجم</option>
+              <option value="لفة" ${data && data.unit === 'لفة' ? 'selected' : ''}>لفة</option>
+              <option value="علبة" ${data && data.unit === 'علبة' ? 'selected' : ''}>علبة</option>
+              <option value="كرتونة" ${data && data.unit === 'كرتونة' ? 'selected' : ''}>كرتونة</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">الكمية الحالية *</label>
+            <input type="number" class="form-input" id="mCurrent" value="${data ? data.currentQuantity : ''}" placeholder="0" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">الحد الأدنى *</label>
+            <input type="number" class="form-input" id="mMinimum" value="${data ? data.minimumQuantity : ''}" placeholder="0" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">التصنيف</label>
+            <select class="form-select" id="mCategory">
+              <option value="كابلات" ${data && data.category === 'كابلات' ? 'selected' : ''}>كابلات</option>
+              <option value="موصلات" ${data && data.category === 'موصلات' ? 'selected' : ''}>موصلات</option>
+              <option value="أدوات" ${data && data.category === 'أدوات' ? 'selected' : ''}>أدوات</option>
+              <option value="معدات" ${data && data.category === 'معدات' ? 'selected' : ''}>معدات</option>
+              <option value="أخرى" ${data && data.category === 'أخرى' ? 'selected' : ''}>أخرى</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">ملاحظات</label>
+            <textarea class="form-textarea" id="mNotes" placeholder="ملاحظات إضافية">${data ? data.notes : ''}</textarea>
+          </div>
+          <div class="modal-actions">
+            <button class="btn btn-secondary btn-sm" onclick="this.closest('.modal-overlay').remove()">إلغاء</button>
+            <button class="btn btn-primary btn-sm" onclick="saveMaterial(this)">${data ? '💾 حفظ' : '➕ إضافة'}</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(overlay);
+      overlay.onclick = (e) => { if (e.target === overlay) overlay.remove(); };
+      setTimeout(() => overlay.querySelector('#mName').focus(), 100);
+    }
+
+    function saveMaterial(btn) {
+      const overlay = btn.closest('.modal-overlay');
+      const name = overlay.querySelector('#mName').value.trim();
+      const unit = overlay.querySelector('#mUnit').value;
+      const current = parseInt(overlay.querySelector('#mCurrent').value) || 0;
+      const minimum = parseInt(overlay.querySelector('#mMinimum').value) || 0;
+      const category = overlay.querySelector('#mCategory').value;
+      const notes = overlay.querySelector('#mNotes').value.trim();
+
+      if (!name) { showToast('يرجى إدخال اسم المادة', 'error'); return; }
+      if (current < 0 || minimum < 0) { showToast('الكمية يجب أن تكون 0 أو أكثر', 'error'); return; }
+
+      const data = { name, unit, currentQuantity: current, minimumQuantity: minimum, category, notes };
+      if (editingMaterialId) {
+        DB.updateMaterial(editingMaterialId, data);
+        showToast('تم تحديث المادة بنجاح', 'success');
+      } else {
+        DB.addMaterial(data);
+        showToast('تم إضافة المادة بنجاح', 'success');
+      }
+      overlay.remove();
+      editingMaterialId = null;
+      renderMaterials();
+    }
+
+    function editMaterial(id) {
+      const m = DB.getMaterial(id);
+      if (m) openMaterialModal(m);
+    }
+
+    async function deleteMaterial(id) {
+      const m = DB.getMaterial(id);
+      if (!m) return;
+      const ok = await showConfirm('تأكيد الحذف', `هل أنت متأكد من حذف "${m.name}"؟`);
+      if (ok) {
+        DB.deleteMaterial(id);
+        renderMaterials();
+        showToast('تم حذف المادة', 'info');
+      }
+    }
+
+    document.getElementById('addMaterialBtn').onclick = () => openMaterialModal();
+    renderMaterials();
+  </script>
+</body>
+</html>
