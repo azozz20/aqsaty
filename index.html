@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#0d3b66">
+<title>منشئ التقارير - تقارير الصيانة والتنصيب</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-header no-print">
+  <div class="header-inner">
+    <div class="brand">
+      <span class="logo">﮳</span>
+      <div>
+        <h1 data-t="appTitle">منشئ التقارير الفنية</h1>
+        <p data-t="appSub">ربط جديد | صيانة جديدة | ليبلنك</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <span id="archiveCount" class="badge"></span>
+      <button id="langToggle" class="btn ghost">EN</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="card step" id="stepType">
+    <h2><span class="step-num">1</span> <span data-t="chooseType">اختر نوع التقرير</span></h2>
+    <div class="type-cards" id="typeCards"></div>
+  </section>
+
+  <section class="card step hidden" id="stepOcr">
+    <h2><span class="step-num">2</span> <span data-t="ocrTitle">استخراج المعلومات من الصور</span></h2>
+    <p class="muted" data-t="ocrHint1">ارفع صورة (أو أكثر) للتقرير، وستُملأ الحقول تلقائياً. ركّز الكاميرا جيداً على نص الصورة وأعدها بزاوية مستقيمة إن لم تكن القراءة دقيقة.</p>
+    <input type="file" id="imgInput" accept="image/*" multiple hidden>
+    <div class="photo-actions">
+      <button id="pickBtn" class="btn primary big" data-t="pick">اختيار صور من الجهاز</button>
+      <button id="cameraBtn" class="btn big" data-t="camera">التقاط صورة</button>
+    </div>
+    <div id="gallery" class="gallery"></div>
+    <div class="ocr-row">
+      <button id="ocrBtn" class="btn primary big" disabled data-t="ocrBtn">استخراج المعلومات وملء الحقول</button>
+    </div>
+    <div id="ocrBusy" class="progress-wrap hidden">
+      <div class="progress-bar"><div id="ocrBar"></div></div>
+      <span id="ocrStatus"></span>
+    </div>
+    <details id="rawTextBox" class="hidden">
+      <summary data-t="rawText">النص الخام المستخرج من الصور</summary>
+      <pre id="rawText"></pre>
+    </details>
+  </section>
+
+  <section class="card step hidden" id="formSection">
+    <h2><span class="step-num">3</span> <span data-t="formTitle">البيانات — راجعها وعدّلها</span></h2>
+    <p id="ocrNote" class="note hidden"></p>
+    <form id="reportForm" autocomplete="off"></form>
+    <div class="actions no-print">
+      <button id="generateBtn" class="btn primary big" data-t="generate">توليد التقرير وحفظه في الأرشيف</button>
+      <button id="copyBtn" class="btn" data-t="copy">نسخ النص</button>
+      <button id="printBtn" class="btn" data-t="print">طباعة</button>
+      <button id="clearBtn" class="btn danger" data-t="clear">مسح البيانات</button>
+    </div>
+  </section>
+
+  <section class="card step hidden" id="previewSection">
+    <h2><span class="step-num">4</span> <span data-t="previewTitle">التقرير الناتج</span></h2>
+    <pre id="reportPreview"></pre>
+  </section>
+
+  <section class="card step" id="archiveSection">
+    <h2><span class="step-num">5</span> <span data-t="archiveTitle">الأرشيف — لمراجعة التقارير لاحقاً</span></h2>
+    <div class="archive-tools no-print">
+      <button id="exportAllBtn" class="btn" data-t="exportAll">تصدير كل الأرشيف (.txt)</button>
+      <span id="archiveCount2" class="muted"></span>
+    </div>
+    <div id="archiveList"></div>
+  </section>
+</main>
+
+<div id="modal" class="modal hidden no-print">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modalTitle"></h3>
+      <button id="modalClose" class="btn ghost">×</button>
+    </div>
+    <pre id="modalBody"></pre>
+    <div class="modal-actions">
+      <button id="modalCopy" class="btn primary" data-t="copy">نسخ النص</button>
+      <button id="modalDownload" class="btn" data-t="download">تحميل .txt</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<noscript><p>هذا الموقع يحتاج تفعيل JavaScript.</p></noscript>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
